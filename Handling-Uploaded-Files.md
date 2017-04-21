@@ -58,7 +58,7 @@ After a file has finished uploading but **before** it has been moved to the uplo
 
 #### Cancelling/Deleting an Upload
 
-When a user cancels or deletes an upload, or a chunk [fails](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/upload/views.py#L153) to upload, the client [sends](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/static/js/upload/fileupload.js#L192-L197) a DELETE request to the [_upload_](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/upload/views.py#L153) endpoint.
+When a user cancels or deletes an upload, or a chunk [fails](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/static/js/upload/fileupload.js#L51-L53) to upload, the client [sends](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/static/js/upload/fileupload.js#L192-L197) a DELETE request to the [_upload_](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/upload/views.py#L153) endpoint.
 
 The location of the uploaded file or partial file is determined through the OpenRecords Request id and filecode provided in the request and the upload's current status as it exists in the redis store.
 
