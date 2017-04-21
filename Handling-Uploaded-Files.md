@@ -1,6 +1,6 @@
 Uploading files to the app server is accomplished with the [jQuery-File-Upload plugin](https://github.com/blueimp/jQuery-File-Upload).
 
-- The pre-/post-upload templates can be found in [`fileupload_update_templates.js.html`](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/templates/request/fileupload_update_templates.js.html)
+- The pre-/post-upload templates for adding a file are located in [`add_file.html`](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/templates/response/add_file.html#L84-L243) and those for updating a file in [`fileupload_update_templates.js.html`](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/templates/request/fileupload_update_templates.js.html)
 
 - The binding/implementation is located in [`fileupload.js`](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/static/js/upload/fileupload.js#L27).
 
@@ -26,13 +26,13 @@ otherwise
 
 ## Through the "Add Files" Action
 
-1. jQuery-File-Upload is [bound]() to the ["#fileupload"]() form.
-2. Upon initiating an upload or group of uploads, POST requests containing up to [512 kb]() of file data (each pertaining to one file) are sent to the [_upload/<request_id>_]() endpoint.
-3. The uploads directory for the associated request is [checked]() for any existing files with the same name as an uploaded file and, if any matching files are found, the upload is [cancelled]().
+1. jQuery-File-Upload is [bound](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/templates/request/fileupload_add_file.js.html#L3) to the ["#fileupload"](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/templates/response/add_file.html#L1) form.
+2. Upon initiating an upload or group of uploads, POST requests containing up to [512 kb](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/static/js/upload/fileupload.js#L33) of file data (each pertaining to one file) are sent to the [_upload/<request_id>_](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/upload/views.py#L44) endpoint.
+3. The uploads directory for the associated request is [checked](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/upload/views.py#L77) for any existing files with the same name as an uploaded file and, if any matching files are found, the upload is [cancelled](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/static/js/upload/fileupload.js#L42-L50).
 
 If the upload is smaller that the 512 kb size threshold (jQuery-File-Upload does **not** supply a *"Content-Range"* header in the request),
 
-4. The [following]() occurs:
+4. The [following](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/upload/views.py#L118-L122) occurs:
     1. the file's mime type is validated
     2. the upload's status is stored in redis as "processing"
     3. the file is saved to quarantine
@@ -41,20 +41,24 @@ If the upload is smaller that the 512 kb size threshold (jQuery-File-Upload does
 otherwise,
 
 4. With the first, **and only the first**, 512 chunk:
-    1. the file's mime type is [validated]() (only the first few bytes of a file are required to determine its type)
+    1. the file's mime type is [validated](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/upload/views.py#L104) (only the first few bytes of a file are required to determine its type)
     2. the quarantine directory is checked for the existence of a file by the same name
     3. if an identically-named file is discovered, it is deleted and the upload is considered to have been re-initiated
-5. The upload's status is stored in redis as "processing"
-6. The chunk data is saved to quarantine; it is appended to an existing file after the first chunk is saved.
-7. After the last chunk has been saved, the following is executed as a celery task:
-    1. the now completed upload's status is set to "scanning" and the file is [scanned]() for viruses
-    2. the file's metadata is stored in redis
-    3. the file is moved from quarantine to the uploads directory
+5. The upload's status is [stored in redis](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/upload/views.py#L110) as "processing"
+6. The chunk data is [saved](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/upload/views.py#L113) to quarantine; it is appended to an existing file after the first chunk is saved.
+7. After the last chunk has been saved, the [following](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/upload/views.py#L116) is executed as a celery task:
+    1. the now completed upload's status is set to "scanning" and the file is [scanned](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/upload/utils.py#L153) for viruses
+    2. the file's metadata is [stored in redis](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/upload/utils.py#L168)
+    3. the file is [moved](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/upload/utils.py#L177-L180) from quarantine to the uploads directory
     4. the upload's status is set to "ready"
 
-If an exception is caught during and after step 3, the upload's status is set to "Error".
+If an exception is caught during or after step 3, the upload's status is [set to "error"](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/upload/views.py#L141).
 
-After a file has finished uploading but **before** it has been moved to the uploads directory (step 4.iv or 7), the client will continually [poll]() the [*upload/status*]() endpoint until an upload status of "ready" is returned.
+After a file has finished uploading but **before** it has been moved to the uploads directory (step 4.iv or 7), the client will continually [poll](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/static/js/upload/fileupload.js#L67-L69) the [*upload/status*](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/upload/views.py#L241) endpoint until an upload status of "ready" is returned.
+
+#### Cancelling an Upload
+
+#### Deleting an Upload
 
 
 ## While Editing a File Response
