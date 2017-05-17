@@ -22,11 +22,12 @@ otherwise
 4. the upload is considered valid and its file metadata is [stored in redis](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/request/utils.py#L353)
     - this metadata is supposed to later be used when creating the associated File response record, but the mime type, size, and hash are currently being fetched [from the file](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/request/utils.py#L177-L179) itself
     - while retrieving the metadata from the redis store rather than the file is a faster operation, the difference is negligible due to the 20 mb upload size limit
-5. the file is [moved](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/request/utils.py#L354) from quarantine to the uploads directory with its original name restored
+5. the file is [moved](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/request/utils.py#L354) from quarantine to the uploads directory, with its original name restored, under a directory named after the associated FOIL Request ID
+    - e.g. _uploads/FOIL-2017-860-00001/the_uploaded_file.ext_
 
 ## Through the "Add Files" Action
 
-1. jQuery-File-Upload is [bound](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/templates/request/fileupload_add_file.js.html#L3) to the ["#fileupload"](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/templates/response/add_file.html#L1) form.
+1. jQuery-File-Upload is [bound](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/templates/request/fileupload_add_file.js.html#L3) to the [`"#fileupload"`](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/templates/response/add_file.html#L1) form.
 2. Upon initiating an upload or group of uploads, POST requests containing up to [512 kb](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/static/js/upload/fileupload.js#L33) of file data (each pertaining to one file) are sent to the [_upload/<request_id>_](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/upload/views.py#L44) endpoint.
 3. The uploads directory for the associated request is [checked](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/upload/views.py#L77) for any existing files with the same name as an uploaded file and, if any matching files are found, the upload is [cancelled](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/static/js/upload/fileupload.js#L42-L50).
 
@@ -60,8 +61,15 @@ After a file has finished uploading but **before** it has been moved to the uplo
 
 When a user cancels or deletes an upload, or a chunk [fails](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/static/js/upload/fileupload.js#L51-L53) to upload, the client [sends](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/static/js/upload/fileupload.js#L192-L197) a DELETE request to the [_upload_](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/upload/views.py#L153) endpoint.
 
-The location of the uploaded file or partial file is determined through the OpenRecords Request id and filecode provided in the request and the upload's current status as it exists in the redis store.
+The location of the uploaded file or partial file is determined through the FOIL Request ID and filecode provided in the request and the upload's current status as it exists in the redis store.
 
 Once the file has been found, it is [removed](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/upload/views.py#L222-L229).
 
 ## While Editing a File Response
+
+The upload handling process when making changes to a File Response is identical to that of adding files with the following exceptions:
+- jQuery-File-Upload is [bound](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/static/js/request/view-request-responses.js#L46) to the `"#fileupload-update-*"` form for **each** File in the Responses section.
+- The POST _upload/<request_id>_ request body [includes](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/static/js/upload/fileupload.js#L30) `update: true` and `response_id: <id>`
+- After virus-scanning, the upload is moved to an ["_updated_" directory](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/upload/utils.py#L162-L166) within the uploads directory.
+  - e.g. _uploads/FOIL-2017-860-00001/updated/the_uploaded_file.ext_
+  - The file is eventually [moved out](https://github.com/CityOfNewYork/NYCOpenRecords/blob/develop/app/response/utils.py#L1655) of _updated_ and into the FOIL Request ID directory, where it replaces the original file (but that is beyond the scope of this wiki page's topic!)
