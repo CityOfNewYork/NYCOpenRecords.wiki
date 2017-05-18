@@ -73,7 +73,7 @@ When a GET request is sent to the _/search/requests_ endpoint:
 7. Using the values of **`query`**, **`title`**, **`description`**, **`agency_description`**,
  **`requester_name`**, and **`agency_ein`**, and the lists of statuses and date ranges, the body of
  the Elasticsearch Query DSL JSON dict is generated. For information on how the dict is generated see 
- the **Requests Query DSL Generator** section below.  
+ the **Requests Query DSL Generator Methods** section below.  
 
 8. An elasticsearch query is [executed](https://github.com/CityOfNewYork/NYCOpenRecords/blob/9630cb169dd520b860d2f898fd03c5a347ece56b/app/search/utils.py#L361-L383) and the results are [formatted](https://github.com/CityOfNewYork/NYCOpenRecords/blob/9630cb169dd520b860d2f898fd03c5a347ece56b/app/search/views.py#L100-L106)
     - Result dates are converted from UTC to the client's local time
@@ -82,18 +82,14 @@ When a GET request is sent to the _/search/requests_ endpoint:
 9. The formatted results, along with the total and current number of hits is returned to the client
 
 
-### Requests Query DSL Generator
+### Requests Query DSL Generator Methods
 
-<table>
-<tr>
-    <td><strong>method</strong></td>
-    <td><strong>search purpose</strong></td>
-    <td><strong>example return value</strong></td>
-</tr>
-<tr>
-    <td>foil_id</td>
-    <td>FOIL Request ID only</td>
-    <td><pre>{
+#### `foil_id`
+For searching by FOIL request ID only
+```
+# query = "0256", searching by foil id and request statuses "Overdue" and "Closed"
+
+{
   'query': {
     'bool': {
       'must': [
@@ -110,47 +106,17 @@ When a GET request is sent to the _/search/requests_ endpoint:
       ]
     }
   }
-}</pre></td>
-</tr>
-<tr>
-    <td>agency_user</td>
-    <td>No search limits when compared to other users</td>
-    <td><pre>{
+}
+```
+#### `agency_user`
+No search limits when compared to other users
+```
+# query = "Leeroy Jenkins", searching by requester name and agency DOITT
+
+{
   'query': {
     'bool': {
       'should': [
-        {
-          'bool': {
-            'must': [
-              {
-                'match': {
-                  'title': 'emails'
-                }
-              },
-              {
-                'term': {
-                  'agency_ein': '0002'
-                }
-              }
-            ]
-          }
-        },
-        {
-          'bool': {
-            'must': [
-              {
-                'match': {
-                  'description': 'sensitive information'
-                }
-              },
-              {
-                'term': {
-                  'agency_ein': '0002'
-                }
-              }
-            ]
-          }
-        },
         {
           'bool': {
             'must': [
@@ -170,12 +136,11 @@ When a GET request is sent to the _/search/requests_ endpoint:
       ]
     }
   } 
-}</pre></td>
-</tr>
-<tr>
-    <td>anonymous_user</td>
-    <td>Limit to public title and public agency description</td>
-    <td><pre>{
+}
+
+# query = "emails", searching by title, description, and agency DOITT
+
+{
   'query': {
     'bool': {
       'should': [
@@ -185,6 +150,52 @@ When a GET request is sent to the _/search/requests_ endpoint:
               {
                 'match': {
                   'title': 'emails'
+                }
+              },
+              {
+                'term': {
+                  'agency_ein': '0002'
+                }
+              }
+            ]
+          }
+        },
+        {
+          'bool': {
+            'must': [
+              {
+                'match': {
+                  'description': 'emails'
+                }
+              },
+              {
+                'term': {
+                  'agency_ein': '0002'
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  } 
+}
+```
+#### `anonymous_user`
+Limit to public title and public agency description
+```
+# query = "confidential", searching by title, agency description, and status "In Progress"
+ 
+{
+  'query': {
+    'bool': {
+      'should': [
+        {
+          'bool': {
+            'must': [
+              {
+                'match': {
+                  'title': 'confidential'
                 }
               },
               {
@@ -224,12 +235,14 @@ When a GET request is sent to the _/search/requests_ endpoint:
       ]
     }
   }
-}</pre></td>
-</tr>
-<tr>
-    <td>public_user</td>
-    <td>Limit to public title or private iff user is requester, public agency description, and description iff user is requester</td>
-    <td><pre>{
+}
+```
+#### `public_user`
+Limit to public title or private iff user is requester, public agency description, and description iff user is requester
+```
+# query = "sensitive", searching by title, agency description, and description
+
+{
   'query': {
     'bool': {
       'should': [
@@ -238,7 +251,7 @@ When a GET request is sent to the _/search/requests_ endpoint:
             'must': [
               {
                 'match': {
-                  'title': 'emails'
+                  'title': 'sensitive'
                 }
               },
               {
@@ -265,7 +278,7 @@ When a GET request is sent to the _/search/requests_ endpoint:
             'must': [
               {
                 'match': {
-                  'agency_description': 'confidential'
+                  'agency_description': 'sensitive'
                 }
               },
               {
@@ -281,7 +294,7 @@ When a GET request is sent to the _/search/requests_ endpoint:
             'must': [
               {
                 'match': {
-                  'description': 'sensitive information'
+                  'description': 'sensitive'
                 }
               },
               {
@@ -295,12 +308,14 @@ When a GET request is sent to the _/search/requests_ endpoint:
       ]
     }
   }
-}</pre></td>
-</tr>
-<tr>
-    <td>queryless</td>
-    <td>When empty search query is provided</td>
-    <td><pre>{
+}
+```
+#### `queryless`
+When empty search query is provided
+```
+# query = "", searching by agency DORIS and statuses "Open" and "Closed"
+
+{
   'query': {
     'bool': {
       'must': [
@@ -320,6 +335,5 @@ When a GET request is sent to the _/search/requests_ endpoint:
       ]
     }
   }
-}</pre></td>
-</tr>
-</table>
+}
+```
