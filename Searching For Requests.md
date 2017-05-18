@@ -38,7 +38,7 @@ When a GET request is sent to the _/search/requests_ endpoint:
 2. If the stripped-value is an empty string or **`foil-id`**, **`title`**, **`agency_description`**, and 
 **`description`** are all `False`, an empty result set is returned, otherwise...
 
-3. If **`foil_id`** yields `True`, "FOIL-" is stripped from **`query`** if need be
+3. If **`foil_id`** yields `True`, "FOIL-" (if present) is stripped from **`query`**
 
 4. The `sort` argument value for [elasticsearch-py.search](https://elasticsearch-py.readthedocs.io/en/master/api.html#elasticsearch.Elasticsearch.search) is generated
     - e.g. if **`sort_date_received`** = `asc`, **`sort_date_due`** = `desc`, and **`sort_title`** = `asc`,
@@ -72,7 +72,7 @@ When a GET request is sent to the _/search/requests_ endpoint:
 
 7. Using the values of **`query`**, **`title`**, **`description`**, **`agency_description`**,
  **`requester_name`**, and **`agency_ein`**, and the lists of statuses and date ranges, the body of
- the Elasticsearch query DSL json dict is generated. For information on how the dict is generated see 
+ the Elasticsearch Query DSL JSON dict is generated. For information on how the dict is generated see 
  the **Requests Query DSL Generator** section below.  
 
 8. An elasticsearch query is [executed](https://github.com/CityOfNewYork/NYCOpenRecords/blob/9630cb169dd520b860d2f898fd03c5a347ece56b/app/search/utils.py#L361-L383) and the results are [formatted](https://github.com/CityOfNewYork/NYCOpenRecords/blob/9630cb169dd520b860d2f898fd03c5a347ece56b/app/search/views.py#L100-L106)
@@ -84,4 +84,242 @@ When a GET request is sent to the _/search/requests_ endpoint:
 
 ### Requests Query DSL Generator
 
-...
+<table>
+<tr>
+    <td><strong>method</strong></td>
+    <td><strong>search purpose</strong></td>
+    <td><strong>example return value</strong></td>
+</tr>
+<tr>
+    <td>foil_id</td>
+    <td>FOIL Request ID only</td>
+    <td><pre>{
+  'query': {
+    'bool': {
+      'must': [
+        {
+          'wildcard': {
+            '_uid': 'request#FOIL-*0256*'
+          }
+        },
+        {
+          'terms': {
+            'statuses': ['Overdue', 'Closed']
+          }
+        }
+      ]
+    }
+  }
+}</pre></td>
+</tr>
+<tr>
+    <td>agency_user</td>
+    <td>No search limits when compared to other users</td>
+    <td><pre>{
+  'query': {
+    'bool': {
+      'should': [
+        {
+          'bool': {
+            'must': [
+              {
+                'match': {
+                  'title': 'emails'
+                }
+              },
+              {
+                'term': {
+                  'agency_ein': '0002'
+                }
+              }
+            ]
+          }
+        },
+        {
+          'bool': {
+            'must': [
+              {
+                'match': {
+                  'description': 'sensitive information'
+                }
+              },
+              {
+                'term': {
+                  'agency_ein': '0002'
+                }
+              }
+            ]
+          }
+        },
+        {
+          'bool': {
+            'must': [
+              {
+                'match': {
+                  'requester_name': 'Leeroy Jenkins'
+                }
+              },
+              {
+                'term': {
+                  'agency_ein': '0002'
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  } 
+}</pre></td>
+</tr>
+<tr>
+    <td>anonymous_user</td>
+    <td>Limit to public title and public agency description</td>
+    <td><pre>{
+  'query': {
+    'bool': {
+      'should': [
+        {
+          'bool': {
+            'must': [
+              {
+                'match': {
+                  'title': 'emails'
+                }
+              },
+              {
+                'term': {
+                  'title_private': False
+                }
+              },
+              {
+                'terms': {
+                  'statuses': ['In Progress']
+                }
+              }
+            ]
+          }
+        },
+        {
+          'bool': {
+            'must': [
+              {
+                'match': {
+                  'agency_description': 'confidential'
+                }
+              },
+              {
+                'term': {
+                  'agency_descrption_private': False
+                },
+              },
+              {
+                'terms': {
+                  'statuses': ['In Progress']
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}</pre></td>
+</tr>
+<tr>
+    <td>public_user</td>
+    <td>Limit to public title or private iff user is requester, public agency description, and description iff user is requester</td>
+    <td><pre>{
+  'query': {
+    'bool': {
+      'should': [
+        {
+          'bool': {
+            'must': [
+              {
+                'match': {
+                  'title': 'emails'
+                }
+              },
+              {
+                'bool': {
+                  'should': [
+                    {
+                      'term': {
+                        'requester_id': '123-456'
+                      }
+                    },
+                    {
+                      'term': {
+                        'title_private': False
+                      }
+                    }
+                  ]
+                }
+              }
+            }   
+          }
+        },
+        {
+          'bool': {
+            'must': [
+              {
+                'match': {
+                  'agency_description': 'confidential'
+                }
+              },
+              {
+                'term': {
+                  'agency_descrption_private': False
+                },
+              },
+            ]
+          }
+        },
+        {
+          'bool': {
+            'must': [
+              {
+                'match': {
+                  'description': 'sensitive information'
+                }
+              },
+              {
+                'term': {
+                  'requester_id': '123-456'
+                },
+              },
+            ]
+          }
+        }
+      ]
+    }
+  }
+}</pre></td>
+</tr>
+<tr>
+    <td>queryless</td>
+    <td>When empty search query is provided</td>
+    <td><pre>{
+  'query': {
+    'bool': {
+      'must': [
+        {
+          'match_all': {}
+        },
+        {
+          'terms': {
+            'statuses': ['Open', 'Closed']
+          }
+        },
+        {
+          'term': {
+            'agency_ein': '0860'
+          }
+        }
+      ]
+    }
+  }
+}</pre></td>
+</tr>
+</table>
