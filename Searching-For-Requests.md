@@ -101,7 +101,10 @@ For searching by FOIL request ID only
         },
         {
           'terms': {
-            'statuses': ['Overdue', 'Closed']
+            'status': [
+              'Overdue', 
+              'Closed'
+            ]
           }
         }
       ]
@@ -113,7 +116,7 @@ For searching by FOIL request ID only
 No search limits when compared to other users
 ```
 # query = "Leeroy Jenkins", searching by requester name and 
-# filtering by agency DOITT
+# filtering by agency DOITT and status "In Progress"
 
 {
   'query': {
@@ -125,6 +128,13 @@ No search limits when compared to other users
               {
                 'match': {
                   'requester_name': 'Leeroy Jenkins'
+                }
+              },
+              {
+                "terms": {
+                  "status": [
+                    "In Progress"
+                  ]
                 }
               },
               {
@@ -156,6 +166,13 @@ No search limits when compared to other users
                 }
               },
               {
+                "terms": {
+                  "status": [
+                    "In Progress"
+                  ]
+                }
+              },
+              {
                 'term': {
                   'agency_ein': '0002'
                 }
@@ -169,6 +186,13 @@ No search limits when compared to other users
               {
                 'match': {
                   'description': 'emails'
+                }
+              },
+              {
+                "terms": {
+                  "status": [
+                    "In Progress"
+                  ]
                 }
               },
               {
@@ -188,7 +212,7 @@ No search limits when compared to other users
 Limit to public title and public agency description
 ```
 # query = "confidential", searching by title and agency description, and 
-# filtering by status "In Progress"
+# filtering by status "Open"
  
 {
   'query': {
@@ -204,12 +228,14 @@ Limit to public title and public agency description
               },
               {
                 'term': {
-                  'title_private': False
+                  'title_private': false
                 }
               },
               {
                 'terms': {
-                  'statuses': ['In Progress']
+                  'status': [
+                    'Open'
+                  ]
                 }
               }
             ]
@@ -225,12 +251,14 @@ Limit to public title and public agency description
               },
               {
                 'term': {
-                  'agency_descrption_private': False
-                },
+                  'agency_descrption_private': false
+                }
               },
               {
                 'terms': {
-                  'statuses': ['In Progress']
+                  'status': [
+                    'Open'
+                  ]
                 }
               }
             ]
@@ -245,6 +273,7 @@ Limit to public title and public agency description
 Limit to public title or private iff user is requester, public agency description, and description iff user is requester
 ```
 # query = "sensitive", searching by title, agency description, and description
+# Note the empty status list; no request statuses were selected
 
 {
   'query': {
@@ -268,13 +297,18 @@ Limit to public title or private iff user is requester, public agency descriptio
                     },
                     {
                       'term': {
-                        'title_private': False
+                        'title_private': false
                       }
                     }
                   ]
                 }
+              },
+              {
+                "terms" : {
+                  "status": []
+                }
               }
-            }   
+            ]   
           }
         },
         {
@@ -287,9 +321,14 @@ Limit to public title or private iff user is requester, public agency descriptio
               },
               {
                 'term': {
-                  'agency_descrption_private': False
-                },
+                  'agency_description_private': false
+                }
               },
+              {
+                "terms" : {
+                  "status": []
+                }
+              }
             ]
           }
         },
@@ -304,8 +343,13 @@ Limit to public title or private iff user is requester, public agency descriptio
               {
                 'term': {
                   'requester_id': '123-456'
-                },
+                }
               },
+              {
+                "terms" : {
+                  "status": []
+                }
+              }
             ]
           }
         }
@@ -328,7 +372,10 @@ When empty search query is provided
         },
         {
           'terms': {
-            'statuses': ['Open', 'Closed']
+            'status': [
+              'Open', 
+              'Closed'
+            ]
           }
         },
         {
