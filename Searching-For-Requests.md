@@ -87,7 +87,8 @@ When a GET request is sent to the _/search/requests_ endpoint:
 #### `foil_id`
 For searching by FOIL request ID only
 ```
-# query = "0256", searching by foil id and request statuses "Overdue" and "Closed"
+# query = "0256", searching by foil id and 
+# filtering by request statuses "Overdue" and "Closed"
 
 {
   'query': {
@@ -111,7 +112,8 @@ For searching by FOIL request ID only
 #### `agency_user`
 No search limits when compared to other users
 ```
-# query = "Leeroy Jenkins", searching by requester name and agency DOITT
+# query = "Leeroy Jenkins", searching by requester name and 
+# filtering by agency DOITT
 
 {
   'query': {
@@ -138,7 +140,8 @@ No search limits when compared to other users
   } 
 }
 
-# query = "emails", searching by title, description, and agency DOITT
+# query = "emails", searching by title and description, and 
+# filtering by agency DOITT
 
 {
   'query': {
@@ -184,7 +187,8 @@ No search limits when compared to other users
 #### `anonymous_user`
 Limit to public title and public agency description
 ```
-# query = "confidential", searching by title, agency description, and status "In Progress"
+# query = "confidential", searching by title and agency description, and 
+# filtering by status "In Progress"
  
 {
   'query': {
@@ -313,7 +317,7 @@ Limit to public title or private iff user is requester, public agency descriptio
 #### `queryless`
 When empty search query is provided
 ```
-# query = "", searching by agency DORIS and statuses "Open" and "Closed"
+# query = "", filtering by agency DORIS and by statuses "Open" and "Closed"
 
 {
   'query': {
@@ -337,3 +341,12 @@ When empty search query is provided
   }
 }
 ```
+
+### Inactive Parameters & Functionality
+
+name | type | default | description
+--- | --- | --- | ---
+**`highlight`** | bool | False | `True` if including [highlights](https://www.elastic.co/guide/en/elasticsearch/reference/5.2/search-request-highlighting.html) in results
+**`by_phrase`** | bool | False | `True` if performing a [match phrase query](https://www.elastic.co/guide/en/elasticsearch/reference/5.2/query-dsl-match-query-phrase.html) instead of the default match query
+
+Highlights must be [processed](https://github.com/CityOfNewYork/NYCOpenRecords/blob/9630cb169dd520b860d2f898fd03c5a347ece56b/app/search/utils.py#L386-L387) after search results have been fetched so that private and non-requester fields are not revealed to unauthorized users.
